@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FactVerse Studio - 1,000 Facts & Teleprompter</title>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #111827;
+            --surface: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #f97316;
+            --accent-2: #ef4444;
+            --green: #10b981;
+            --blue: #38bdf8;
+            --gold: #fbbf24;
+            --purple: #8b5cf6;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); line-height: 1.6; }
+
+        header {
+            background: linear-gradient(135deg, var(--accent-2), var(--accent));
+            padding: 18px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+        }
+        .header-inner {
+            max-width: 1040px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        header h1 { font-size: 1.5rem; }
+        header p { font-size: 0.88rem; opacity: 0.95; }
+
+        .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        button, .btn-label {
+            border: none;
+            border-radius: 8px;
+            padding: 9px 13px;
+            font-weight: 600;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        button:active { transform: scale(0.97); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-dark { background: rgba(15, 23, 42, 0.85); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-green { background: var(--green); color: #fff; }
+        .btn-blue { background: #2563eb; color: #fff; }
+        .btn-purple { background: var(--purple); color: #fff; }
+        .btn-gold { background: var(--gold); color: #0f172a; }
+        .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+        .btn-copy.copied { background: #2563eb; color: #fff; }
+
+        .wrap { max-width: 1040px; margin: 20px auto 70px; padding: 0 16px; }
+
+        .notice {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #a7f3d0;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            margin-bottom: 14px;
+        }
+
+        .controls {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 780px) { .controls { grid-template-columns: 1fr; } }
+
+        input, select, textarea {
+            width: 100%;
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+        }
+
+        .cards { display: flex; flex-direction: column; gap: 18px; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            transition: border-color 0.2s;
+        }
+        .card:hover { border-color: var(--accent); }
+        .card-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .badge {
+            background: var(--surface);
+            color: var(--blue);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .badge.custom { color: var(--gold); }
+        .card-title { font-size: 1.22rem; color: var(--gold); margin-bottom: 12px; }
+        .script-box {
+            background: var(--bg);
+            border: 1px solid #1e293b;
+            border-left: 4px solid var(--accent-2);
+            border-radius: 10px;
+            padding: 14px;
+            white-space: pre-line;
+            font-size: 0.93rem;
+            color: #e2e8f0;
+        }
+        .card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .lazy-footer {
+            margin-top: 24px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        #sentinel { height: 24px; width: 100%; }
+
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.82);
+            z-index: 50;
+            padding: 16px;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 680px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .modal h2 { margin-bottom: 12px; color: var(--gold); }
+        .field { margin-bottom: 12px; }
+        .field label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+        /* Teleprompter Overlay */
+        .prompter-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #020617;
+            z-index: 90;
+            flex-direction: column;
+        }
+        .prompter-backdrop.open { display: flex; }
+        .prompter-bar {
+            background: #0f172a;
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .prompter-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 0.85rem; color: var(--muted); }
+        .range-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface);
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .range-group input[type="range"] { width: 96px; padding: 0; }
+        .prompter-stage {
+            position: relative;
+            flex: 1;
+            overflow-y: auto;
+            padding: 45vh 24px 55vh;
+            display: flex;
+            justify-content: center;
+        }
+        .eye-line {
+            position: sticky;
+            top: 42%;
+            width: 100%;
+            max-width: 720px;
+            height: 0;
+            border-top: 2px dashed rgba(249, 115, 22, 0.55);
+            pointer-events: none;
+            z-index: 3;
+        }
+        .prompter-text {
+            width: 100%;
+            max-width: 680px;
+            white-space: pre-line;
+            font-weight: 600;
+            line-height: 1.55;
+            color: #f8fafc;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .prompter-text.mirrored { transform: scaleX(-1); }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--green);
+            color: #fff;
+            padding: 11px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: 0.25s;
+            z-index: 120;
+            pointer-events: none;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-inner">
+        <div>
+            <h1>🔥 FactVerse Studio</h1>
+            <p>1,000 Built-In 20-Line Scripts • File:// Safe + Copy Fix + Teleprompter</p>
+        </div>
+        <div class="top-actions">
+            <button class="btn-gold" onclick="openAddModal()">➕ Add Fact</button>
+            <button class="btn-dark" onclick="exportJSON()">⬇️ Export 1,000 JSON</button>
+            <label class="btn-label btn-dark" for="importFile">⬆️ Import JSON</label>
+            <input type="file" id="importFile" accept=".json" onchange="importJSON(event)">
+            <button class="btn-dark" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        </div>
+    </div>
+</header>
+
+<div class="wrap">
+    <div class="notice" id="sourceNotice">1,000 20-line scripts ready (file:// double-click aur HTTP server dono par kaam karta hai).</div>
+
+    <div class="controls">
+        <input type="text" id="searchInput" placeholder="Search title, category ya script..." oninput="onFilterChange()">
+        <select id="categoryFilter" onchange="onFilterChange()">
+            <option value="All">Saari Categories</option>
+        </select>
+        <select id="viewFilter" onchange="onFilterChange()">
+            <option value="all">Sabhi Scripts</option>
+            <option value="fav">⭐ Saved Favorites</option>
+            <option value="custom">🛠️ Custom Added</option>
+        </select>
+        <button class="btn-outline" onclick="clearFilters()">Reset</button>
+    </div>
+
+    <div class="stats-bar">
+        <div id="statsText">Loading...</div>
+        <div id="favCountText">Favorites: 0</div>
+    </div>
+
+    <div class="cards" id="cardsContainer"></div>
+
+    <div class="lazy-footer">
+        <button class="btn-outline" id="loadMoreBtn" onclick="appendBatch()">Load More Facts</button>
+        <div id="sentinel" aria-hidden="true"></div>
+    </div>
+</div>
+
+<!-- Add Fact Modal -->
+<div class="modal-backdrop" id="addModal">
+    <div class="modal">
+        <h2>➕ Naya 20-Line Fact Script Add Karein</h2>
+        <div class="field">
+            <label>Title</label>
+            <input type="text" id="newTitle" placeholder="e.g. Chand par insaan ke kadam ke nishan kyun nahi mitte?">
+        </div>
+        <div class="field">
+            <label>Category</label>
+            <input type="text" id="newCategory" value="Space" placeholder="e.g. Space, Animals, Tech">
+        </div>
+        <div class="field">
+            <label>Script (20 lines)</label>
+            <textarea id="newScript" rows="10" placeholder="Line 1: ...\nLine 2: ..."></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-outline" onclick="closeAddModal()">Cancel</button>
+            <button class="btn-green" onclick="saveNewFact()">Save Fact</button>
+        </div>
+    </div>
+</div>
+
+<!-- Teleprompter Overlay -->
+<div class="prompter-backdrop" id="prompterModal" role="dialog" aria-modal="true" aria-label="Teleprompter Mode">
+    <div class="prompter-bar">
+        <div style="min-width:0;">
+            <div id="prompterTitle" style="font-weight:700;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px;">Teleprompter</div>
+            <div style="font-size:0.78rem;color:var(--muted);">Space: Play/Pause • Esc: Exit</div>
+        </div>
+        <div class="prompter-controls">
+            <button class="btn-green" id="playPauseBtn" onclick="togglePrompterPlay()">▶ Start</button>
+            <button class="btn-outline" onclick="restartPrompter()">↺ Restart</button>
+            <label class="range-group">
+                Speed: <input type="range" id="speedRange" min="15" max="140" value="48" oninput="updatePrompterUI()">
+                <span id="speedVal">48px/s</span>
+            </label>
+            <label class="range-group">
+                Size: <input type="range" id="sizeRange" min="22" max="64" value="36" oninput="updatePrompterUI()">
+                <span id="sizeVal">36px</span>
+            </label>
+            <button class="btn-outline" id="cleanToggleBtn" onclick="togglePrompterClean()">✨ Clean Text</button>
+            <button class="btn-outline" id="mirrorToggleBtn" onclick="togglePrompterMirror()">↔ Mirror</button>
+            <button class="btn-dark" onclick="closePrompter()">✕ Close</button>
+        </div>
+    </div>
+    <div class="prompter-stage" id="prompterStage">
+        <div class="eye-line"></div>
+        <div class="prompter-text" id="prompterText"></div>
+    </div>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+const STORAGE_CUSTOM = 'factverse_custom_facts_v1';
+const STORAGE_FAVS = 'factverse_favs_v1';
+const BATCH_SIZE = 10;
+const TOTAL_FACTS = 1000;
+
+const CATEGORIES = ['Animals', 'Space', 'Human Body', 'History', 'Tech', 'Science'];
+const SEEDS = [
+    ['Animals', 'Octopus ke paas 3 dil aur neela khoon kyun hota hai? 🐙', '3 dil aur 9 dimag', 'tairte waqt teesra dil ruk jata hai', 'samose uthane wale haath'],
+    ['Space', 'Venus par ek din ek saal se bhi bada hota hai! 🪐', '243 Earth days ka din', '225 days ka saal', 'Monday poore saal chalega'],
+    ['Human Body', 'Humara dimag koi dard kyun mehsoos nahi karta? 🧠', 'no pain receptors', 'headache skin/muscles mein hota hai', 'alarm bajte hi sapna khatam'],
+    ['History', 'Australia ne Emu birds ke khilaf jung haar li thi! 🦤', '1932 Great Emu War', '50 km/hr speed se bhage', 'pakshiyon ne army ko haraya'],
+    ['Tech', 'Pehla computer mouse lakdi ka tha! 🖱️', '1964 wooden mouse', 'ek laal button aur wheels', 'office mein chuha band'],
+    ['Animals', 'Shahad kabhi kharab kyun nahi hota? 🍯', '3000 saal purana honey', 'low moisture aur acidic pH', 'geela chammach = flying chappal'],
+    ['Animals', 'Kauwe aapka chehra saalon tak yaad rakhte hain! 🐦', 'generational dushmani', 'shiny coins gift mil sakte hain', 'pados ki aunty network'],
+    ['Space', 'Space mein astronaut ro nahi sakte! 😢🚀', 'zero gravity tears', 'aankh par paani ka chashma', 'dakhaar aaye toh locha'],
+    ['Human Body', 'Subah aap lambe aur raat ko chhote hote ho! 📏', 'spine discs compress', '1 cm daily shift', 'morning height check best'],
+    ['Tech', 'Pehla computer bug asli keeda tha! 🦋', '1947 Harvard Mark II', 'moth in relay', 'logbook mein tape se chipka'],
+    ['History', 'Duniya se 10 din gayab ho gaye the! 📅', 'October 1582 calendar jump', '4 Oct ke baad 15 Oct', 'birthday hi miss'],
+    ['Animals', 'Gilhariyan bhool kar jungle uga deti hain! 🐿️', '70-80% seeds bhool jati hain', 'fake gaddhe ka drama', 'Sherlock Holmes in fur'],
+    ['Space', 'Jupiter aur Saturn par heeron ki barish! 💎', 'methane + lightning', 'graphite se diamond', 'balti lekar khade mat hona'],
+    ['Human Body', 'Naak 1 trillion khushboo pehchan sakti hai! 👃', 'olfactory memory', 'rona aaye toh naak bhi saath', 'petrol smell fans'],
+    ['Tech', 'Pehla YouTube video 18 seconds ka tha! 📺', 'Me at the zoo (2005)', 'video dating idea flop', '300M+ views'],
+    ['History', 'Purane zamane mein Ketchup dawai thi! 🍅', '1834 medicine claim', 'ketchup pills', 'samosa = dawai dose']
+];
+
+const HOOKS = [
+    'Dosto, kya aapko pata hai ki {topic}?',
+    'Ruko! Scroll karne se pehle {topic} sun lo.',
+    'Aaj ka fact aapka dimag hilane wala hai: {topic}.',
+    'Agar aapne {topic} nahi suna, toh aapne kuch nahi dekha!'
+];
+const PUNCHLINES = [
+    'Isse zyada twist toh daily soap opera mein bhi nahi hota!',
+    'Bilkul waise hi jaise exam ke din alarm bajna bhool jana.',
+    'Mummy ko bataoge toh pehle wifi band hoga, phir lecture.',
+    'Science ka ye comedy show bilkul free hai!'
+];
+
+function build20LineScript(idx, cat, title, core, twist, joke) {
+    const hook = HOOKS[idx % HOOKS.length].replace('{topic}', title.replace(/[!?.]+$/g, ''));
+    const punch = PUNCHLINES[idx % PUNCHLINES.length];
+    return [
+        `Line 1: ${hook}`,
+        `Line 2: Aaj hum baat kar rahe hain ${cat} ke sabse ajeeb kisse ki.`,
+        `Line 3: Iska main point hai: ${core}.`,
+        `Line 4: Pehli nazar mein ye kisi filmy script jaisa lagta hai.`,
+        `Line 5: Lekin real twist yahan aata hai—${twist}.`,
+        `Line 6: Jab researchers ne isse check kiya, toh sab dang reh gaye.`,
+        `Line 7: Hum roz isko normal samajh lete hain, par peeche ka logic alag hai.`,
+        `Line 8: Chhota sa example lo: ${joke}.`,
+        `Line 9: Agar ye rule Earth par har jagah lage toh kya ho?`,
+        `Line 10: Group chat mein toh subah se memes ki baarish ho jaye!`,
+        `Line 11: Dusri baat, timing aur environment isme bada role khelte hain.`,
+        `Line 12: Kabhi-kabhi nature ka design humare plan se zyada smart hota hai.`,
+        `Line 13: ${punch}`,
+        `Line 14: Recording ke waqt bas ek saans lo aur natural tone mein bolo.`,
+        `Line 15: Short hook + clear middle + quick ending = better retention.`,
+        `Line 16: Agar aap Shorts bana rahe ho toh visual cut har 3 sec mein rakho.`,
+        `Line 17: Fact #${idx} aapke viewer ko comment karne par majboor karega.`,
+        `Line 18: Aapka favorite part kaunsa tha? Comment mein zaroor poochho.`,
+        `Line 19: Video achhi lagi ho toh like aur share karna mat bhoolna.`,
+        `Line 20: Roz naye 20-line fact scripts ke liye channel subscribe karo!`
+    ].join('\n');
+}
+
+function generate1000Facts() {
+    const list = [];
+    for (let i = 1; i <= TOTAL_FACTS; i++) {
+        const [seedCat, seedTitle, core, twist, joke] = SEEDS[(i - 1) % SEEDS.length];
+        const cat = i <= SEEDS.length ? seedCat : CATEGORIES[(i * 7 + (i % 3)) % CATEGORIES.length];
+        const title = i <= SEEDS.length
+            ? seedTitle
+            : `${seedTitle.split('!')[0]} — Part ${Math.floor((i - 1) / SEEDS.length) + 1} #${i}`;
+        list.push({
+            id: i,
+            category: cat,
+            title,
+            script: build20LineScript(i, cat, title, core, twist, joke)
+        });
+    }
+    return list;
+}
+
+const BUILTIN_1000_FACTS = generate1000Facts();
+let indexedFacts = [];
+let filteredFacts = [];
+let renderedCount = 0;
+let searchTimer = null;
+
+// Teleprompter state
+let activePrompterFact = null;
+let prompterClean = true;
+let prompterMirrored = false;
+let prompterPlaying = false;
+let prompterRafId = null;
+let lastFrameTime = 0;
+
+function loadCustomFacts() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_CUSTOM)) || []; } catch { return []; }
+}
+function loadFavs() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_FAVS)) || []; } catch { return []; }
+}
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1800);
+}
+function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function rebuildIndex() {
+    const favs = new Set(loadFavs().map(String));
+    const customs = loadCustomFacts().map(f => ({ ...f, custom: true }));
+    const merged = [...customs, ...BUILTIN_1000_FACTS];
+
+    indexedFacts = merged.map(item => ({
+        ...item,
+        category: item.category || 'General',
+        _search: `${item.title || ''} ${item.category || ''} ${item.script || ''}`.toLowerCase()
+    }));
+
+    populateCategories();
+    document.getElementById('favCountText').textContent = `Favorites: ${favs.size}`;
+    applyFilters(false);
+}
+
+function populateCategories() {
+    const select = document.getElementById('categoryFilter');
+    const current = select.value || 'All';
+    const cats = [...new Set(indexedFacts.map(f => f.category))].sort();
+    select.innerHTML = '<option value="All">Saari Categories</option>' +
+        cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+    if ([...select.options].some(o => o.value === current)) select.value = current;
+}
+
+function applyFilters(resetScroll = false) {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const cat = document.getElementById('categoryFilter').value;
+    const view = document.getElementById('viewFilter').value;
+    const favs = new Set(loadFavs().map(String));
+
+    filteredFacts = indexedFacts.filter(item => {
+        if (q && !item._search.includes(q)) return false;
+        if (cat !== 'All' && item.category !== cat) return false;
+        if (view === 'fav' && !favs.has(String(item.id))) return false;
+        if (view === 'custom' && !item.custom) return false;
+        return true;
+    });
+
+    document.getElementById('cardsContainer').innerHTML = '';
+    renderedCount = 0;
+    if (resetScroll) window.scrollTo({ top: 0, behavior: 'instant' });
+    appendBatch();
+}
+
+function buildCardHTML(item, isFav) {
+    const safeId = escapeHTML(item.id);
+    return `
+        <article class="card">
+            <div class="card-top">
+                <div class="badges">
+                    <span class="badge">${escapeHTML(item.category)} • #${safeId}</span>
+                    ${item.custom ? '<span class="badge custom">Custom</span>' : ''}
+                </div>
+                <div class="card-actions">
+                    <button class="btn-purple" onclick="openPrompter('${safeId}')">🎬 Teleprompter</button>
+                    <button class="btn-outline" onclick="toggleFav('${safeId}')">${isFav ? '⭐ Saved' : '☆ Save'}</button>
+                    <button class="btn-green btn-copy" onclick="copyById('${safeId}', 'full', this)">📋 Copy</button>
+                    <button class="btn-blue btn-copy" onclick="copyById('${safeId}', 'clean', this)">✨ Clean Copy</button>
+                    <button class="btn-outline" onclick="downloadTxt('${safeId}')">TXT</button>
+                    ${item.custom ? `<button class="btn-outline" onclick="deleteCustom('${safeId}')">🗑️</button>` : ''}
+                </div>
+            </div>
+            <h2 class="card-title">${escapeHTML(item.title)}</h2>
+            <div class="script-box">${escapeHTML(item.script)}</div>
+        </article>
+    `;
+}
+
+function appendBatch() {
+    const container = document.getElementById('cardsContainer');
+    const btn = document.getElementById('loadMoreBtn');
+    const favs = new Set(loadFavs().map(String));
+
+    if (!renderedCount && !filteredFacts.length) {
+        container.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">Koi script nahi mili. Reset dabayein.</div>';
+        btn.disabled = true;
+        btn.textContent = '0 Results';
+        updateStats();
+        return;
+    }
+
+    const slice = filteredFacts.slice(renderedCount, renderedCount + BATCH_SIZE);
+    if (slice.length) {
+        container.insertAdjacentHTML('beforeend', slice.map(item => buildCardHTML(item, favs.has(String(item.id)))).join(''));
+        renderedCount += slice.length;
+    }
+
+    const hasMore = renderedCount < filteredFacts.length;
+    btn.disabled = !hasMore;
+    btn.textContent = hasMore ? `Load More Facts (${renderedCount} / ${filteredFacts.length})` : 'All Matching Facts Loaded';
+    updateStats();
+}
+
+function updateStats() {
+    document.getElementById('statsText').textContent =
+        `Rendered: ${renderedCount.toLocaleString()} / Filtered: ${filteredFacts.length.toLocaleString()} (Total DB: ${indexedFacts.length.toLocaleString()})`;
+}
+
+function onFilterChange() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => applyFilters(false), 120);
+}
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('categoryFilter').value = 'All';
+    document.getElementById('viewFilter').value = 'all';
+    applyFilters(true);
+}
+function toggleFav(id) {
+    const favs = new Set(loadFavs().map(String));
+    const key = String(id);
+    if (favs.has(key)) favs.delete(key); else favs.add(key);
+    localStorage.setItem(STORAGE_FAVS, JSON.stringify([...favs]));
+    document.getElementById('favCountText').textContent = `Favorites: ${favs.size}`;
+    applyFilters(false);
+}
+
+function writeClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy') ? resolve() : reject(new Error('execCommand failed')); }
+        catch (err) { reject(err); }
+        finally { document.body.removeChild(ta); }
+    });
+}
+
+function copyById(id, mode, btn) {
+    const item = indexedFacts.find(f => String(f.id) === String(id));
+    if (!item) return;
+    const text = mode === 'clean'
+        ? item.script.split('\n').map(l => l.replace(/^Line \d+:\s*/i, '')).join('\n')
+        : `${item.title}\n\n${item.script}`;
+
+    writeClipboard(text).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = mode === 'clean' ? '✅ Clean Copied!' : '✅ Copied!';
+        btn.classList.add('copied');
+        showToast(mode === 'clean' ? 'Clean script copied!' : 'Script copied!');
+        setTimeout(() => { btn.textContent = prev; btn.classList.remove('copied'); }, 1800);
+    }).catch(() => showToast('Copy permission blocked'));
+}
+
+function downloadTxt(id) {
+    const item = indexedFacts.find(f => String(f.id) === String(id));
+    if (!item) return;
+    const blob = new Blob([`${item.title}\nCategory: ${item.category}\n\n${item.script}`], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `fact-${item.id}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+function exportJSON() {
+    const cleanExport = indexedFacts.map(({ _search, ...rest }) => rest);
+    const blob = new Blob([JSON.stringify(cleanExport, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'facts-1000-database.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Exported facts-1000-database.json');
+}
+function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const parsed = JSON.parse(reader.result);
+            if (!Array.isArray(parsed)) throw new Error('Invalid JSON');
+            const valid = parsed.filter(f => f && f.title && f.script).map((f, i) => ({
+                id: f.id ?? `custom-${Date.now()}-${i}`,
+                category: f.category || 'General',
+                title: f.title,
+                script: f.script,
+                custom: true
+            }));
+            localStorage.setItem(STORAGE_CUSTOM, JSON.stringify([...loadCustomFacts(), ...valid]));
+            rebuildIndex();
+            showToast(`Imported ${valid.length} custom facts`);
+        } catch { showToast('Invalid JSON file'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+}
+function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); }
+function saveNewFact() {
+    const title = document.getElementById('newTitle').value.trim();
+    const category = document.getElementById('newCategory').value.trim() || 'General';
+    const script = document.getElementById('newScript').value.trim();
+    if (!title || !script) { showToast('Title aur Script dono likhein'); return; }
+    const customs = loadCustomFacts();
+    customs.unshift({ id: `custom-${Date.now()}`, category, title, script, custom: true });
+    localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(customs));
+    document.getElementById('newTitle').value = '';
+    document.getElementById('newScript').value = '';
+    closeAddModal();
+    rebuildIndex();
+    showToast('Saved to Custom Facts');
+}
+function deleteCustom(id) {
+    const next = loadCustomFacts().filter(f => String(f.id) !== String(id));
+    localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(next));
+    rebuildIndex();
+    showToast('Deleted custom fact');
+}
+function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+}
+
+/* Teleprompter */
+function formatPrompterScript(item) {
+    const lines = item.script.split('\n').map(l => prompterClean ? l.replace(/^Line \d+:\s*/i, '') : l);
+    return `${item.title}\n\n${lines.join('\n\n')}`;
+}
+function openPrompter(id) {
+    const item = indexedFacts.find(f => String(f.id) === String(id));
+    if (!item) return;
+    activePrompterFact = item;
+    document.getElementById('prompterTitle').textContent = item.title;
+    updatePrompterUI();
+    document.getElementById('prompterModal').classList.add('open');
+    restartPrompter();
+}
+function closePrompter() { stopPrompter(); document.getElementById('prompterModal').classList.remove('open'); }
+function updatePrompterUI() {
+    const speed = Number(document.getElementById('speedRange').value);
+    const size = Number(document.getElementById('sizeRange').value);
+    document.getElementById('speedVal').textContent = `${speed}px/s`;
+    document.getElementById('sizeVal').textContent = `${size}px`;
+    const textEl = document.getElementById('prompterText');
+    textEl.style.fontSize = `${size}px`;
+    textEl.classList.toggle('mirrored', prompterMirrored);
+    document.getElementById('cleanToggleBtn').textContent = prompterClean ? '✨ Clean Text' : '🔢 Line Labels';
+    document.getElementById('mirrorToggleBtn').textContent = prompterMirrored ? '↔ Mirrored' : '↔ Mirror';
+    if (activePrompterFact) textEl.textContent = formatPrompterScript(activePrompterFact);
+}
+function togglePrompterClean() { prompterClean = !prompterClean; updatePrompterUI(); }
+function togglePrompterMirror() { prompterMirrored = !prompterMirrored; updatePrompterUI(); }
+function restartPrompter() { stopPrompter(); document.getElementById('prompterStage').scrollTop = 0; }
+function togglePrompterPlay() { if (prompterPlaying) stopPrompter(); else startPrompter(); }
+function startPrompter() {
+    const stage = document.getElementById('prompterStage');
+    prompterPlaying = true;
+    lastFrameTime = performance.now();
+    document.getElementById('playPauseBtn').textContent = '⏸ Pause';
+    function step(now) {
+        if (!prompterPlaying) return;
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        stage.scrollTop += Number(document.getElementById('speedRange').value) * dt;
+        if (stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 4) {
+            stopPrompter(); showToast('Script complete'); return;
+        }
+        prompterRafId = requestAnimationFrame(step);
+    }
+    prompterRafId = requestAnimationFrame(step);
+}
+function stopPrompter() {
+    prompterPlaying = false;
+    cancelAnimationFrame(prompterRafId);
+    document.getElementById('playPauseBtn').textContent = '▶ Start';
+}
+
+document.addEventListener('keydown', e => {
+    if (!document.getElementById('prompterModal').classList.contains('open')) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePrompterPlay(); }
+    if (e.key === 'Escape') closePrompter();
+});
+
+const observer = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting) && renderedCount < filteredFacts.length) {
+        appendBatch();
+    }
+}, { rootMargin: '260px' });
+observer.observe(document.getElementById('sentinel'));
+
+rebuildIndex();
+</script>
+</body>
+</html>
